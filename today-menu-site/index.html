@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff0f4">
+  <meta name="description" content="매일 고민되는 식사 메뉴, 오늘 뭐 먹지?가 랜덤으로 골라드려요.">
+  <title>오늘 뭐 먹지? — 랜덤 메뉴 추천</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif;color:#754b5b;background:#fff0f4}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(circle at 15% 15%,#fff9fb 0,transparent 32%),linear-gradient(145deg,#fff0f4,#ffe0eb)}
+    .app{width:min(100%,560px);text-align:center}
+    .brand-icon{font-size:42px;margin-bottom:8px}
+    h1{font-size:clamp(30px,7vw,42px);margin:0;letter-spacing:-1.5px}
+    .subtitle{color:#a47788;margin:10px 0 26px;font-size:15px}
+    .panel{background:#ffffffd9;border:1px solid #fff;border-radius:24px;padding:22px;text-align:left;box-shadow:0 12px 35px #b86e8820}
+    .panel h2{font-size:17px;margin:0 0 6px}
+    .hint{font-size:13px;color:#ae8495;margin:0 0 16px;line-height:1.5}
+    .categories{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+    .category{border:1px solid #f1cfda;background:#fff;color:#96677a;border-radius:14px;padding:12px 5px;font-weight:700;font-size:14px;cursor:pointer;transition:.15s}
+    .category:hover{transform:translateY(-1px);border-color:#e9a9bf}
+    .category.active{background:#ed9fba;border-color:#ed9fba;color:white;box-shadow:0 3px 10px #ed9fba55}
+    .category:focus-visible,.draw:focus-visible{outline:3px solid #a85d7a;outline-offset:3px}
+    .selection{font-size:12px;color:#ae8495;margin:13px 0 0;min-height:18px}
+    .result{margin-top:18px;background:#fff;border-radius:25px;padding:26px 18px;box-shadow:0 8px 25px #b86e8815}
+    .eyebrow{font-size:11px;font-weight:800;letter-spacing:2px;color:#c17e96}
+    .emoji{font-size:68px;line-height:1.3;margin:12px 0}
+    .food-name{font-size:27px;font-weight:800;color:#a85d7a;min-height:39px}
+    .food-type{font-size:14px;color:#b88b9c;margin-top:7px}
+    .draw{display:block;width:100%;border:0;border-radius:999px;margin-top:19px;padding:17px 20px;background:#ed9fba;color:white;font-size:17px;font-weight:800;cursor:pointer;box-shadow:0 6px 15px #ed9fba55;transition:.15s}
+    .draw:hover{background:#e78eae;transform:translateY(-1px)}
+    .draw:active{transform:scale(.99)}
+    .draw:disabled{opacity:.7;cursor:wait}
+    .footer{font-size:12px;color:#b88b9c;margin:18px 0 0}
+    @media(max-width:380px){.categories{grid-template-columns:repeat(2,1fr)}.panel{padding:17px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="brand-icon" aria-hidden="true">🍓</div>
+    <h1>오늘 뭐 먹지?</h1>
+    <p class="subtitle">매일 반복되는 메뉴 고민, 이제 그만!</p>
+
+    <section class="panel" aria-labelledby="category-heading">
+      <h2 id="category-heading">🍽️ 어떤 음식이 끌리나요?</h2>
+      <p class="hint">원하는 종류를 선택해 주세요. 아무것도 선택하지 않으면 모든 종류에서 랜덤으로 추천해요.</p>
+      <div class="categories" id="categories">
+        <button class="category" type="button" data-category="한식" aria-pressed="false">🇰🇷 한식</button>
+        <button class="category" type="button" data-category="중식" aria-pressed="false">🥢 중식</button>
+        <button class="category" type="button" data-category="일식" aria-pressed="false">🍣 일식</button>
+        <button class="category" type="button" data-category="양식" aria-pressed="false">🍝 양식</button>
+        <button class="category" type="button" data-category="분식" aria-pressed="false">🌶️ 분식</button>
+        <button class="category" type="button" data-category="패스트푸드" aria-pressed="false">🍔 패스트푸드</button>
+        <button class="category" type="button" data-category="기타" aria-pressed="false">🥗 기타</button>
+      </div>
+      <p class="selection" id="selection" aria-live="polite">현재 선택: 전체 메뉴</p>
+    </section>
+
+    <section class="result" aria-live="polite" aria-atomic="true">
+      <div class="eyebrow">TODAY'S MENU</div>
+      <div class="emoji" id="food-emoji" aria-hidden="true">🍽️</div>
+      <div class="food-name" id="food-name">오늘의 메뉴</div>
+      <div class="food-type" id="food-type">아래 버튼을 눌러 메뉴를 골라보세요!</div>
+    </section>
+    <button class="draw" id="draw" type="button">💗 오늘의 메뉴 뽑기!</button>
+    <p class="footer">오늘도 맛있는 한 끼 되세요 ♡</p>
+  </main>
+
+  <script>
+    const menus = [
+      ["🍚","김치찌개","한식"],["🥩","불고기","한식"],["🍲","된장찌개","한식"],["🍗","치킨","한식"],["🍜","칼국수","한식"],["🥘","제육볶음","한식"],["🍱","비빔밥","한식"],["🍖","갈비탕","한식"],["🥞","김치전","한식"],["🍲","순두부찌개","한식"],
+      ["🥟","마파두부","중식"],["🍜","짜장면","중식"],["🍜","짬뽕","중식"],["🥡","탕수육","중식"],["🥢","마라탕","중식"],["🍤","깐풍기","중식"],["🥠","볶음밥","중식"],
+      ["🍣","초밥","일식"],["🍜","라멘","일식"],["🍛","카레","일식"],["🍱","돈가스","일식"],["🥢","우동","일식"],["🍙","오니기리","일식"],["🍥","소바","일식"],
+      ["🍝","파스타","양식"],["🍕","피자","양식"],["🥩","스테이크","양식"],["🥪","샌드위치","양식"],["🥗","리조또","양식"],["🍲","크림수프","양식"],
+      ["🌶️","떡볶이","분식"],["🍙","김밥","분식"],["🍜","라볶이","분식"],["🥟","만두","분식"],["🍢","어묵","분식"],["🥔","튀김","분식"],
+      ["🍔","햄버거","패스트푸드"],["🍟","감자튀김","패스트푸드"],["🌭","핫도그","패스트푸드"],["🍗","치킨너겟","패스트푸드"],
+      ["🌮","타코","기타"],["🍲","쌀국수","기타"],["🥙","케밥","기타"],["🥗","샐러드","기타"]
+    ];
+    const selected = new Set();
+    let lastMenu = null;
+    let timer = null;
+
+    const categoryButtons = [...document.querySelectorAll(".category")];
+    const selectionLabel = document.getElementById("selection");
+    const drawButton = document.getElementById("draw");
+
+    categoryButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        if (timer) return;
+        const category = button.dataset.category;
+        if (selected.has(category)) selected.delete(category);
+        else selected.add(category);
+        button.classList.toggle("active", selected.has(category));
+        button.setAttribute("aria-pressed", String(selected.has(category)));
+        selectionLabel.textContent = selected.size
+          ? "현재 선택: " + [...selected].join(", ")
+          : "현재 선택: 전체 메뉴";
+      });
+    });
+
+    drawButton.addEventListener("click", () => {
+      if (timer) return;
+      let pool = menus.filter(item => selected.size === 0 || selected.has(item[2]));
+      if (lastMenu && pool.length > 1) pool = pool.filter(item => item[1] !== lastMenu);
+
+      drawButton.disabled = true;
+      drawButton.textContent = "✨ 메뉴 고르는 중...";
+      let count = 0;
+
+      timer = window.setInterval(() => {
+        const item = pool[Math.floor(Math.random() * pool.length)];
+        document.getElementById("food-emoji").textContent = item[0];
+        document.getElementById("food-name").textContent = item[1];
+        document.getElementById("food-type").textContent = item[2];
+        count++;
+
+        if (count >= 14) {
+          window.clearInterval(timer);
+          timer = null;
+          lastMenu = item[1];
+          drawButton.disabled = false;
+          drawButton.textContent = "🔄 다시 뽑기!";
+        }
+      }, 85);
+    });
+  </script>
+</body>
+</html>
